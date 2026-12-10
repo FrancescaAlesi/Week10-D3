@@ -1,78 +1,62 @@
-import { Component } from "react";
+import { useState, useEffect } from "react";
 import { youtubeTrailerUrl } from "../config";
 import Loading from "./Loading";
 import ErrorAlert from "./ErrorAlert";
 
-class MovieTrailer extends Component {
-  state = {
-    videoId: null,
-    isLoading: false,
-    errore: null,
-  };
+const MovieTrailer = ({ title, year }) => {
+  const [videoId, setVideoId] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errore, setErrore] = useState(null);
 
-  componentDidMount() {
-    this.fetchTrailer();
-  }
+  useEffect(() => {
+    const controller = new AbortController();
 
-  componentWillUnmount() {
-    this.controller?.abort();
-  }
+    const fetchTrailer = async () => {
+      setIsLoading(true);
+      setErrore(null);
 
-  fetchTrailer = async () => {
-    this.controller = new AbortController();
-    const { signal } = this.controller;
-    this.setState({ isLoading: true, errore: null });
+      try {
+        const response = await fetch(
+          youtubeTrailerUrl(`${title} ${year} official trailer`),
+          { signal: controller.signal },
+        );
 
-    const { title, year } = this.props;
+        if (!response.ok) {
+          throw new Error(`Errore YouTube API (HTTP ${response.status})`);
+        }
 
-    try {
-      const response = await fetch(
-        youtubeTrailerUrl(`${title} ${year} official trailer`),
-        { signal }
-      );
+        const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(`Errore YouTube API (HTTP ${response.status})`);
+        if (data.items && data.items.length > 0) {
+          setVideoId(data.items[0].id.videoId);
+        } else {
+          throw new Error("Nessun trailer trovato per questo titolo.");
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") setErrore(err.message);
+      } finally {
+        if (!signal.aborted) setIsLoading(false);
       }
+    };
 
-      const data = await response.json();
+    fetchTrailer();
+    return () => controller.abort();
+  }, [title, year]);
 
-      if (data.items && data.items.length > 0) {
-        this.setState({ videoId: data.items[0].id.videoId });
-      } else {
-        throw new Error("Nessun trailer trovato per questo titolo.");
-      }
-    } catch (err) {
-      if (err.name !== "AbortError") {
-        this.setState({ errore: err.message });
-      }
-    } finally {
-      if (!signal.aborted) {
-        this.setState({ isLoading: false });
-      }
-    }
-  };
+  if (isLoading) return <Loading />;
+  if (errore) return <ErrorAlert messaggio={errore} />;
+  if (!videoId) return null;
 
-  render() {
-    const { title, year } = this.props;
-    const { videoId, isLoading, errore } = this.state;
-
-    if (isLoading) return <Loading />;
-    if (errore) return <ErrorAlert messaggio={errore} />;
-    if (!videoId) return null;
-
-    return (
-      /* Contenitore Bootstrap responsive 16:9 per il player video dentro la modale */
-      <div className="ratio ratio-16x9 rounded overflow-hidden shadow">
-        <iframe
-          src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
-          title={`${title} (${year}) Trailer`}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
-      </div>
-    );
-  }
-}
+  return (
+    <div className="ratio ratio-16x9 rounded overflow-hidden shadow">
+      <iframe
+        src={`https://www.youtube.com/embed/${videoId}?autoplay=1`}
+        title={`${title} (${year}) Trailer`}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
+    </div>
+  );
+};
 
 export default MovieTrailer;

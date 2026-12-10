@@ -23,7 +23,7 @@ const Navigation = ({ myListCount, onSearch, onReset }) => {
       <Container fluid className="px-0">
         <Navbar.Brand as={Link} to="/" onClick={handleResetFilters}>
           <img
-            src="/netflix_logo.png"
+            src="/logo.png"
             alt="Netflix Logo"
             className="netflix-logo"
           />

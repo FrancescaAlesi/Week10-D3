@@ -1,14 +1,11 @@
-import { Component } from "react";
 import { Alert } from "react-bootstrap";
 
-class ErrorAlert extends Component {
-  render() {
+const ErrorAlert = ({ messaggio }) => {
     return (
       <Alert variant="danger" className="my-2">
-        {this.props.messaggio}
+        {messaggio}
       </Alert>
     );
-  }
 }
 
 export default ErrorAlert;

@@ -1,8 +1,6 @@
-import { Component } from "react";
 import { Spinner } from "react-bootstrap";
 
-class Loading extends Component {
-  render() {
+const Loading = () => {
     return (
       <div className="text-center my-3">
         <Spinner animation="border" variant="danger" role="status">
@@ -10,7 +8,6 @@ class Loading extends Component {
         </Spinner>
       </div>
     );
-  }
 }
 
 export default Loading;
