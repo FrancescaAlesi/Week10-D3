@@ -10,7 +10,7 @@ import MovieGallery from "./components/MovieGallery";
 import SingleMovie from "./components/SingleMovie";
 import MovieDetailPage from "./pages/MovieDetailPage";
 import NotFound from "./pages/NotFound";
-import GALLERIE from "./gallerie";
+import { GALLERIE_HOME, GALLERIE_SERIES, GALLERIE_MOVIES } from "./gallerie";
 
 const App = () => {
   const [query, setQuery] = useState("");
@@ -47,7 +47,7 @@ const App = () => {
     });
   };
 
-  const renderCatalogo = (titolo, omdbType) => (
+  const renderCatalogo = (titolo, omdbType, listaGallerie) => (
     <Container fluid className="px-4 pt-3">
       <GenresToolbar
         titolo={titolo}
@@ -73,7 +73,7 @@ const App = () => {
           onToggleFavorite={handleToggleFavorite}
         />
       ) : (
-        GALLERIE.map((g) => (
+        listaGallerie.map((g) => (
           <MovieGallery
             key={`${g.query}-${omdbType}`}
             titolo={g.titolo}
@@ -98,12 +98,12 @@ const App = () => {
 
       <Routes>
         {/* Rotte statiche */}
-        <Route path="/" element={renderCatalogo("Home", "")} />
+        <Route path="/" element={renderCatalogo("Home", "", GALLERIE_HOME)} />
         <Route
           path="/tv-shows"
-          element={renderCatalogo("Tv-shows", "series")}
+          element={renderCatalogo("Tv-shows", "series", GALLERIE_SERIES)}
         />
-        <Route path="/movies" element={renderCatalogo("Movies", "series")} />
+        <Route path="/movies" element={renderCatalogo("Movies", "series", GALLERIE_MOVIES)} />
         <Route
           path="/my-list"
           element={

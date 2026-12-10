@@ -1,4 +1,4 @@
-const Poster = ({ src, alt }) => {
+function Poster({ src, alt }) {
   const imgSrc =
     src && src !== "N/A"
       ? src
