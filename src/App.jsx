@@ -1,5 +1,6 @@
-import { Component } from "react";
+import { useState, useEffect } from "react";
 import { Container, Row } from "react-bootstrap";
+import { Routes, Route } from "react-router";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./App.css";
 import Navigation from "./components/fixedComponents/Navigation";
@@ -7,89 +8,107 @@ import Footer from "./components/fixedComponents/Footer";
 import GenresToolbar from "./components/GenresToolbar";
 import MovieGallery from "./components/MovieGallery";
 import SingleMovie from "./components/SingleMovie";
+import MovieDetailPage from "./pages/MovieDetailPage";
+import NotFound from "./pages/NotFound";
 import GALLERIE from "./gallerie";
 
-class App extends Component {
-  state = {
-    query: "",
-    activeSection: "home",
-    selectedGenre: "",
-    myList: JSON.parse(localStorage.getItem("netflix_my_list")) || [],
+const App = () => {
+  const [query, setQuery] = useState("");
+  const [selectedGenre, setSelectedGenre] = useState("");
+  const [myList, setMyList] = useState(
+    () => JSON.parse(localStorage.getItem("netflix_my_list")) || [],
+  );
+
+  useEffect(() => {
+    localStorage.setItem("netflix_my_list", JSON.stringify(myList));
+  }, [myList]);
+
+  const handleSearch = (searchQuery) => {
+    setQuery(searchQuery);
+    setSelectedGenre("");
   };
 
-  handleSearch = (query) => {
-    this.setState({ query, selectedGenre: "" });
+  const handleReset = () => {
+    setQuery("");
+    setSelectedGenre("");
   };
 
-  handleSelectSection = (section) => {
-    this.setState({
-      activeSection: section,
-      query: "",
-      selectedGenre: "",
+  const handleSelectGenre = (genre) => {
+    setSelectedGenre(genre);
+    setQuery("");
+  };
+
+  const handleToggleFavorite = (movie) => {
+    setMyList((prev) => {
+      const esiste = prev.some((m) => m.imdbID === movie.imdbID);
+      return esiste
+        ? prev.filter((m) => m.imdbID !== movie.imdbID)
+        : [...prev, movie];
     });
   };
 
-  handleSelectGenre = (genre) => {
-    this.setState({
-      selectedGenre: genre,
-      query: "",
-    });
-  };
-
-  handleToggleFavorite = (movie) => {
-    this.setState((prev) => {
-      const esiste = prev.myList.some((m) => m.imdbID === movie.imdbID);
-      const nuovaLista = esiste
-        ? prev.myList.filter((m) => m.imdbID !== movie.imdbID)
-        : [...prev.myList, movie];
-
-      localStorage.setItem("netflix_my_list", JSON.stringify(nuovaLista));
-      return { myList: nuovaLista };
-    });
-  };
-
-  getToolbarTitle = () => {
-    const { activeSection } = this.state;
-    if (activeSection === "tv-shows") return "TV Shows";
-    if (activeSection === "movies") return "Movies";
-    if (activeSection === "recently-added") return "Recently Added";
-    if (activeSection === "my-list") return "My List";
-    return "Home";
-  };
-
-  getOmdbType = () => {
-    const { activeSection } = this.state;
-    if (activeSection === "tv-shows") return "series";
-    if (activeSection === "movies") return "movie";
-    return "";
-  };
-
-  render() {
-    const { query, activeSection, selectedGenre, myList } = this.state;
-    const omdbType = this.getOmdbType();
-
-    return (
-      <>
-        {/* Navbar superiore con i 5 link funzionanti */}
-        <Navigation
-          activeSection={activeSection}
-          myListCount={myList.length}
-          onSearch={this.handleSearch}
-          onSelectSection={this.handleSelectSection}
+  const renderCatalogo = (titolo, omdbType) => (
+    <Container fluid className="px-4 pt-3">
+      <GenresToolbar
+        titolo={titolo}
+        selectedGenre={selectedGenre}
+        onSelectGenre={handleSelectGenre}
+      />
+      {query ? (
+        <MovieGallery
+          key={`${query}-${omdbType}`}
+          titolo={`Risultati per "${query}"`}
+          query={query}
+          type={omdbType}
+          myList={myList}
+          onToggleFavorite={handleToggleFavorite}
         />
-
-        {/* Contenuto principale */}
-        <Container fluid className="px-4 pt-3">
-          {/* Toolbar con titolo dinamico e dropdown Genres */}
-          <GenresToolbar
-            titolo={this.getToolbarTitle()}
-            selectedGenre={selectedGenre}
-            onSelectGenre={this.handleSelectGenre}
+      ) : selectedGenre ? (
+        <MovieGallery
+          key={`${selectedGenre}-${omdbType}`}
+          titolo={`Genere: ${selectedGenre.toUpperCase()}`}
+          query={selectedGenre}
+          type={omdbType}
+          myList={myList}
+          onToggleFavorite={handleToggleFavorite}
+        />
+      ) : (
+        GALLERIE.map((g) => (
+          <MovieGallery
+            key={`${g.query}-${omdbType}`}
+            titolo={g.titolo}
+            query={g.query}
+            type={omdbType}
+            myList={myList}
+            onToggleFavorite={handleToggleFavorite}
           />
+        ))
+      )}
+    </Container>
+  );
 
-          {/* 1. Sezione My List */}
-          {activeSection === "my-list" && !query && !selectedGenre ? (
-            <section className="mb-4">
+  return (
+    <>
+      {/* Navbar superiore con i 5 link funzionanti */}
+      <Navigation
+        myListCount={myList.length}
+        onSearch={handleSearch}
+        onReset={handleReset}
+      />
+
+      <Routes>
+        {/* Rotte statiche */}
+        <Route path="/" element={renderCatalogo("Home", "")} />
+        <Route
+          path="/tv-shows"
+          element={renderCatalogo("Tv-shows", "series")}
+        />
+        <Route path="/movies" element={renderCatalogo("Movies", "series")} />
+        <Route
+          path="/my-list"
+          element={
+            <Container fluid className="px-4 pt-3">
+              <h2 className="fw-bold mb-4">My List</h2>
               {myList.length === 0 ? (
                 <p className="text-secondary">
                   La tua lista è vuota. Apri i dettagli di un film e clicca sul
@@ -102,62 +121,34 @@ class App extends Component {
                       key={movie.imdbID}
                       movie={movie}
                       isFavorite={true}
-                      onToggleFavorite={this.handleToggleFavorite}
+                      onToggleFavorite={handleToggleFavorite}
                     />
                   ))}
                 </Row>
               )}
-            </section>
-          ) : query ? (
-            /* 2. Risultati da ricerca */
-            <MovieGallery
-              key={`${query}-${omdbType}`}
-              titolo={`Risultati per "${query}"`}
-              query={query}
-              type={omdbType}
-              myList={myList}
-              onToggleFavorite={this.handleToggleFavorite}
-            />
-          ) : selectedGenre ? (
-            /* 3. Risultati filtrati dal dropdown Genres */
-            <MovieGallery
-              key={`${selectedGenre}-${omdbType}`}
-              titolo={`Genere: ${selectedGenre.toUpperCase()}`}
-              query={selectedGenre}
-              type={omdbType}
-              myList={myList}
-              onToggleFavorite={this.handleToggleFavorite}
-            />
-          ) : activeSection === "recently-added" ? (
-            /* 4. Sezione Recently Added (uscite recenti) */
-            <MovieGallery
-              key="recently-added"
-              titolo="Aggiunti di recente"
-              query="new"
-              year="2025"
-              myList={myList}
-              onToggleFavorite={this.handleToggleFavorite}
-            />
-          ) : (
-            /* 5. Gallerie standard (Home, Tv Shows o Movies) */
-            GALLERIE.map((g) => (
-              <MovieGallery
-                key={`${g.query}-${omdbType}`}
-                titolo={g.titolo}
-                query={g.query}
-                type={omdbType}
-                myList={myList}
-                onToggleFavorite={this.handleToggleFavorite}
-              />
-            ))
-          )}
-        </Container>
+            </Container>
+          }
+        />
 
-        {/* Footer */}
-        <Footer />
-      </>
-    );
-  }
-}
+        {/* Rotta dinamica */}
+        <Route
+          path="/detail/:movieId"
+          element={
+            <MovieDetailPage
+              myList={myList}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          }
+        />
+
+        {/* Rotta 404 (es. /recently-added) */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+
+      {/* Footer */}
+      <Footer />
+    </>
+  );
+};
 
 export default App;

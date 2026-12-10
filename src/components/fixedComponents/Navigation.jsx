@@ -1,121 +1,87 @@
-import { Component } from "react";
+import { useState } from "react";
 import { Navbar, Nav, Form, Container, Badge } from "react-bootstrap";
+import { Link, NavLink, useNavigate } from "react-router";
 import { BsBellFill, BsPersonFill } from "react-icons/bs";
 
-class Navigation extends Component {
-  state = {
-    searchText: "",
-  };
+const Navigation = ({ myListCount, onSearch, onReset }) => {
+  const [searchText, setSearchText] = useState("");
+  const navigate = useNavigate();
 
-  handleSubmit = (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    this.props.onSearch(this.state.searchText);
+    onSearch(searchText);
+    navigate("/");
   };
 
-  handleSectionClick = (e, section) => {
-    e.preventDefault();
-    this.setState({ searchText: "" });
-    this.props.onSelectSection(section);
+  const handleResetFilters = () => {
+    setSearchText("");
+    onReset();
   };
 
-  render() {
-    const { activeSection, myListCount } = this.props;
+  return (
+    <Navbar expand="lg" variant="dark" className="px-4 py-2 netflix-navbar">
+      <Container fluid className="px-0">
+        <Navbar.Brand as={Link} to="/" onClick={handleResetFilters}>
+          <img
+            src="/netflix_logo.png"
+            alt="Netflix Logo"
+            className="netflix-logo"
+          />
+        </Navbar.Brand>
 
-    return (
-      <Navbar expand="lg" variant="dark" className="px-4 py-2 netflix-navbar">
-        <Container fluid className="px-0">
-          {/* Logo Netflix: riporta alla Home */}
-          <Navbar.Brand
-            href="#home"
-            onClick={(e) => this.handleSectionClick(e, "home")}
-          >
-            <img
-              src="/netflix_logo.png"
-              alt="Netflix Logo"
-              className="netflix-logo"
-            />
-          </Navbar.Brand>
+        <Navbar.Toggle aria-controls="netflix-navbar" />
 
-          {/* Pulsante hamburger */}
-          <Navbar.Toggle aria-controls="netflix-navbar" />
+        <Navbar.Collapse id="netflix-navbar">
+          <Nav className="me-auto">
+            <Nav.Link as={NavLink} to="/" end onClick={handleResetFilters}>
+              Home
+            </Nav.Link>
 
-          <Navbar.Collapse id="netflix-navbar">
-            {/* Link della navbar */}
-            <Nav className="me-auto">
-              <Nav.Link
-                href="#home"
-                active={activeSection === "home"}
-                className={activeSection === "home" ? "fw-bold" : ""}
-                onClick={(e) => this.handleSectionClick(e, "home")}
-              >
-                Home
-              </Nav.Link>
+            <Nav.Link as={NavLink} to="/tv-shows" onClick={handleResetFilters}>
+              TV Shows
+            </Nav.Link>
 
-              <Nav.Link
-                href="#tv-shows"
-                active={activeSection === "tv-shows"}
-                className={activeSection === "tv-shows" ? "fw-bold" : ""}
-                onClick={(e) => this.handleSectionClick(e, "tv-shows")}
-              >
-                Tv Shows
-              </Nav.Link>
+            <Nav.Link as={NavLink} to="/movies" onClick={handleResetFilters}>
+              Movies
+            </Nav.Link>
 
-              <Nav.Link
-                href="#movies"
-                active={activeSection === "movies"}
-                className={activeSection === "movies" ? "fw-bold" : ""}
-                onClick={(e) => this.handleSectionClick(e, "movies")}
-              >
-                Movies
-              </Nav.Link>
+            <Nav.Link
+              as={NavLink}
+              to="/recently-added"
+              onClick={handleResetFilters}
+            >
+              Recently Added
+            </Nav.Link>
 
-              <Nav.Link
-                href="#recently-added"
-                active={activeSection === "recently-added"}
-                className={activeSection === "recently-added" ? "fw-bold" : ""}
-                onClick={(e) => this.handleSectionClick(e, "recently-added")}
-              >
-                Recently Added
-              </Nav.Link>
+            <Nav.Link as={NavLink} to="/my-list" onClick={handleResetFilters}>
+              My List{" "}
+              {myListCount > 0 && (
+                <Badge bg="danger" pill className="ms-1">
+                  {myListCount}
+                </Badge>
+              )}
+            </Nav.Link>
+          </Nav>
 
-              <Nav.Link
-                href="#my-list"
-                active={activeSection === "my-list"}
-                className={activeSection === "my-list" ? "fw-bold" : ""}
-                onClick={(e) => this.handleSectionClick(e, "my-list")}
-              >
-                My List{" "}
-                {myListCount > 0 && (
-                  <Badge bg="danger" pill className="ms-1">
-                    {myListCount}
-                  </Badge>
-                )}
-              </Nav.Link>
-            </Nav>
-
-            {/* Campo di ricerca, etichetta KIDS e icone */}
-            <div className="d-flex align-items-center gap-3 text-light">
-              <Form onSubmit={this.handleSubmit}>
-                <Form.Control
-                  type="search"
-                  placeholder="Cerca e premi invio"
-                  size="sm"
-                  className="bg-dark text-light border-secondary netflix-search"
-                  value={this.state.searchText}
-                  onChange={(e) =>
-                    this.setState({ searchText: e.target.value })
-                  }
-                />
-              </Form>
-              <span className="small fw-bold">KIDS</span>
-              <BsBellFill className="cursor-pointer" />
-              <BsPersonFill size={20} className="cursor-pointer" />
-            </div>
-          </Navbar.Collapse>
-        </Container>
-      </Navbar>
-    );
-  }
-}
+          <div className="d-flex align-items-center gap-3 text-light">
+            <Form onSubmit={handleSubmit}>
+              <Form.Control
+                type="search"
+                placeholder="Cerca e premi invio"
+                size="sm"
+                className="bg-dark text-light border-secondary netflix-search"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+            </Form>
+            <span className="small fw-bold">KIDS</span>
+            <BsBellFill className="cursor-pointer" />
+            <BsPersonFill size={20} className="cursor-pointer" />
+          </div>
+        </Navbar.Collapse>
+      </Container>
+    </Navbar>
+  );
+};
 
 export default Navigation;
